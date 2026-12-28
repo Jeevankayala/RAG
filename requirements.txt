@@ -1,0 +1,13 @@
+langchain
+langchain-community
+langchain-openai
+langchain-google-genai
+langchain-mistralai
+langchain-pinecone
+python-dotenv
+django
+djangorestframework
+djangorestframework-simplejwt
+pinecone
+pypdf
+docx2txt
