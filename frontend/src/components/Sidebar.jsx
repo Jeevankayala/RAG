@@ -136,7 +136,7 @@ export default function Sidebar({ documents, loadingDocs, onRefreshDocs }) {
         <p className="upload-text">
           {selectedFile ? selectedFile.name : 'Click or drag file to upload'}
         </p>
-        <p className="upload-hint">Supports PDF, DOCX, TXT, MD</p>
+        <p className="upload-hint">Supports PDF, DOCX, TXT, MD (max 10 MB)</p>
       </div>
 
       {selectedFile && (

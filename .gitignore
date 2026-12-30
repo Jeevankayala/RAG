@@ -7,4 +7,28 @@ wheels/
 *.egg-info
 
 # Virtual environments
-.venv
+.venv/
+venv/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# Database files
+db.sqlite3
+db.sqlite3-journal
+*.sqlite3
+
+# Logs & temp files
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE / editor directories
+.vscode/
+.idea/
+
+# Frontend build / dependencies
+frontend/node_modules/
+frontend/dist/

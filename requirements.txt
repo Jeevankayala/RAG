@@ -2,7 +2,6 @@ langchain
 langchain-community
 langchain-openai
 langchain-google-genai
-langchain-mistralai
 langchain-pinecone
 python-dotenv
 django

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Bot, User, Sparkles, ChevronDown, ChevronUp, BookOpen, AlertCircle, FileText, HelpCircle } from 'lucide-react';
+import { Send, Bot, User, Sparkles, ChevronDown, ChevronUp, BookOpen, AlertCircle, FileText } from 'lucide-react';
 import { queryChat } from '../services/api';
 
 export default function ChatArea({ hasReadyDocs }) {

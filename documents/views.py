@@ -13,11 +13,9 @@ class DocumentUploadView(APIView):
     """
     POST /api/documents/upload/
 
-    Accepts a multipart/form-data file upload. Validates the file type and
-    checks that the user hasn't uploaded a file with the same name before.
-
-    In Piece 2 the LangChain processing pipeline (load → chunk → embed →
-    Pinecone) will be invoked here before returning the response.
+    Accepts a multipart/form-data file upload. Validates the file type and size,
+    checks that the user hasn't uploaded a file with the same name before, and
+    runs the LangChain processing pipeline (load → chunk → embed → Pinecone).
     """
 
     permission_classes = [IsAuthenticated]

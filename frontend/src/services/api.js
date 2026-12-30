@@ -5,11 +5,85 @@
 
 const API_BASE = '/api';
 
+let refreshPromise = null;
+
+function clearAuthStorage() {
+  localStorage.removeItem('access_token');
+  localStorage.removeItem('refresh_token');
+  localStorage.removeItem('user');
+}
+
 function getAuthHeaders() {
   const token = localStorage.getItem('access_token');
-  return {
-    Authorization: token ? `Bearer ${token}` : '',
-  };
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function parseJsonSafely(response) {
+  try {
+    return await response.json();
+  } catch {
+    return {};
+  }
+}
+
+async function refreshAccessToken() {
+  if (refreshPromise) return refreshPromise;
+
+  const refreshToken = localStorage.getItem('refresh_token');
+  if (!refreshToken) return null;
+
+  refreshPromise = (async () => {
+    try {
+      const response = await fetch(`${API_BASE}/auth/token/refresh/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh: refreshToken }),
+      });
+
+      if (!response.ok) return null;
+
+      const data = await parseJsonSafely(response);
+      if (!data.access) return null;
+
+      localStorage.setItem('access_token', data.access);
+      return data.access;
+    } catch {
+      return null;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+}
+
+async function authFetch(url, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      ...options.headers,
+      ...getAuthHeaders(),
+    },
+  });
+
+  if (response.status !== 401) {
+    return response;
+  }
+
+  const newAccessToken = await refreshAccessToken();
+  if (!newAccessToken) {
+    clearAuthStorage();
+    window.dispatchEvent(new Event('auth:expired'));
+    throw new Error('Session expired. Please sign in again.');
+  }
+
+  return fetch(url, {
+    ...options,
+    headers: {
+      ...options.headers,
+      Authorization: `Bearer ${newAccessToken}`,
+    },
+  });
 }
 
 // ── Auth Endpoints ─────────────────────────────────────────────────────────────
@@ -85,14 +159,11 @@ export async function loginUser({ username, password }) {
 // ── Document Management Endpoints ──────────────────────────────────────────────
 
 export async function fetchDocuments() {
-  const response = await fetch(`${API_BASE}/documents/`, {
+  const response = await authFetch(`${API_BASE}/documents/`, {
     method: 'GET',
-    headers: {
-      ...getAuthHeaders(),
-    },
   });
 
-  const data = await response.json();
+  const data = await parseJsonSafely(response);
 
   if (!response.ok) {
     throw new Error(data.detail || 'Failed to fetch documents.');
@@ -105,16 +176,13 @@ export async function uploadDocument(file) {
   const formData = new FormData();
   formData.append('file', file);
 
-  const response = await fetch(`${API_BASE}/documents/upload/`, {
+  const response = await authFetch(`${API_BASE}/documents/upload/`, {
     method: 'POST',
-    headers: {
-      ...getAuthHeaders(),
-      // Note: Content-Type header must be left blank for FormData so browser sets multipart boundary
-    },
+    // Content-Type header is omitted for FormData so the browser sets the multipart boundary.
     body: formData,
   });
 
-  const data = await response.json();
+  const data = await parseJsonSafely(response);
 
   if (!response.ok) {
     let errorMessage = 'File upload failed.';
@@ -132,14 +200,11 @@ export async function uploadDocument(file) {
 }
 
 export async function deleteDocument(documentId) {
-  const response = await fetch(`${API_BASE}/documents/${documentId}/`, {
+  const response = await authFetch(`${API_BASE}/documents/${documentId}/`, {
     method: 'DELETE',
-    headers: {
-      ...getAuthHeaders(),
-    },
   });
 
-  const data = await response.json();
+  const data = await parseJsonSafely(response);
 
   if (!response.ok) {
     throw new Error(data.detail || 'Failed to delete document.');
@@ -151,16 +216,15 @@ export async function deleteDocument(documentId) {
 // ── RAG Chat Endpoint ──────────────────────────────────────────────────────────
 
 export async function queryChat(question) {
-  const response = await fetch(`${API_BASE}/chat/query/`, {
+  const response = await authFetch(`${API_BASE}/chat/query/`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      ...getAuthHeaders(),
     },
     body: JSON.stringify({ question }),
   });
 
-  const data = await response.json();
+  const data = await parseJsonSafely(response);
 
   if (!response.ok) {
     let errorMessage = 'Failed to query chat assistant.';

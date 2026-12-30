@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Sparkles, LogOut, RefreshCw } from 'lucide-react';
+import { Sparkles, LogOut } from 'lucide-react';
 import Sidebar from './Sidebar';
 import ChatArea from './ChatArea';
 import { fetchDocuments } from '../services/api';

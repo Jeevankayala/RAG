@@ -43,6 +43,13 @@ Rules:
 - If multiple excerpts are relevant, synthesize them into a coherent answer."""
 
 
+def _normalize_page(page) -> int | None:
+    """Return a 0-indexed integer page number from int/float metadata, or None."""
+    if isinstance(page, bool) or not isinstance(page, (int, float)):
+        return None
+    return int(page)
+
+
 def _build_context(docs: list) -> str:
     """
     Build a numbered context block from retrieved LangChain Documents.
@@ -59,9 +66,9 @@ def _build_context(docs: list) -> str:
         meta = doc.metadata
         file_name = meta.get("file_name", "Unknown file")
 
-        # PyPDFLoader stores page as a 0-indexed int; show 1-indexed to users.
-        page = meta.get("page")
-        location = f"{file_name}, page {page + 1}" if isinstance(page, int) else file_name
+        # PyPDFLoader stores page as a 0-indexed int (Pinecone returns float); show 1-indexed.
+        page = _normalize_page(meta.get("page"))
+        location = f"{file_name}, page {page + 1}" if page is not None else file_name
 
         parts.append(f"[{i}] ({location})\n\"{doc.page_content.strip()}\"")
 
@@ -76,19 +83,17 @@ def _format_sources(docs: list) -> list[dict]:
     multiple times when several chunks from the same page are retrieved.
     """
     sources = []
-    seen: set = set()
+    seen: set[tuple[str, int]] = set()
 
     for doc in docs:
         meta = doc.metadata
         file_name = meta.get("file_name", "Unknown file")
-        page = meta.get("page")
-        page = int(page) if isinstance(page, float) else None
+        page = _normalize_page(meta.get("page"))
 
-        # # Build a stable dedup key
-        # dedup_key = (file_name, page if isinstance(page, int) else -1)
-        # if dedup_key in seen:
-        #     continue
-        # seen.add(dedup_key)
+        dedup_key = (file_name, page if page is not None else -1)
+        if dedup_key in seen:
+            continue
+        seen.add(dedup_key)
 
         content = doc.page_content.strip()
         excerpt = content[:EXCERPT_LENGTH] + "..." if len(content) > EXCERPT_LENGTH else content
@@ -97,7 +102,7 @@ def _format_sources(docs: list) -> list[dict]:
             {
                 "file_name": file_name,
                 # 1-indexed page number for PDFs; null for other file types
-                "page": (page + 1) if isinstance(page, int) else None,
+                "page": (page + 1) if page is not None else None,
                 "excerpt": excerpt,
             }
         )

@@ -3,6 +3,8 @@ from rest_framework import serializers
 from .models import Document
 
 ALLOWED_EXTENSIONS = {"pdf", "txt", "docx", "md"}
+MAX_FILE_SIZE_MB = 10
+MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024
 
 
 class DocumentUploadSerializer(serializers.Serializer):
@@ -16,6 +18,10 @@ class DocumentUploadSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 f"Unsupported file type '.{ext}'. "
                 f"Allowed types: {', '.join(sorted(ALLOWED_EXTENSIONS))}."
+            )
+        if file.size > MAX_FILE_SIZE_BYTES:
+            raise serializers.ValidationError(
+                f"File size exceeds the {MAX_FILE_SIZE_MB} MB limit."
             )
         return file
 

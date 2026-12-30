@@ -50,6 +50,17 @@ export default function App() {
     setCurrentView('login');
   };
 
+  // Redirect to login if the API layer detects an expired session
+  useEffect(() => {
+    const onAuthExpired = () => {
+      setUser(null);
+      setRegisterSuccessMsg('');
+      setCurrentView('login');
+    };
+    window.addEventListener('auth:expired', onAuthExpired);
+    return () => window.removeEventListener('auth:expired', onAuthExpired);
+  }, []);
+
   return (
     <>
       <div className="bg-decorations">
